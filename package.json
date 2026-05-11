@@ -1,0 +1,19 @@
+{
+  "name": "canvas-batch-downloader",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Manifest V3 Chrome/Edge extension for batch downloading accessible Canvas LMS course files.",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.326",
+    "esbuild": "^0.25.5",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}

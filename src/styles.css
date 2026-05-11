@@ -1,0 +1,326 @@
+.cbd-entry-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  margin: 8px 0 12px;
+}
+
+.cbd-entry-button,
+.cbd-button {
+  appearance: none;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  cursor: pointer;
+  font: 600 14px/1.2 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  min-height: 34px;
+  padding: 8px 12px;
+}
+
+.cbd-entry-button:hover,
+.cbd-button:hover {
+  background: color-mix(in srgb, Highlight 10%, Canvas);
+}
+
+.cbd-entry-button--fixed {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 2147483000;
+  box-shadow: 0 8px 28px rgb(0 0 0 / 20%);
+}
+
+.cbd-modal-root {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483200;
+  display: grid;
+  place-items: center;
+  background: rgb(0 0 0 / 42%);
+  padding: 20px;
+}
+
+.cbd-dialog {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(240px, 1fr) auto;
+  width: min(980px, 100%);
+  max-height: min(760px, calc(100vh - 40px));
+  overflow: hidden;
+  border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+  border-radius: 8px;
+  background: Canvas;
+  color: CanvasText;
+  box-shadow: 0 24px 80px rgb(0 0 0 / 34%);
+  font: 14px/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.cbd-dialog-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+}
+
+.cbd-dialog-header h2 {
+  margin: 0;
+  font-size: 20px;
+  line-height: 1.2;
+}
+
+.cbd-dialog-header p {
+  margin: 4px 0 0;
+  color: color-mix(in srgb, CanvasText 64%, transparent);
+}
+
+.cbd-icon-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid color-mix(in srgb, CanvasText 14%, transparent);
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+
+.cbd-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+}
+
+.cbd-search {
+  flex: 1 1 240px;
+  min-width: 160px;
+  min-height: 34px;
+  border: 1px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-radius: 6px;
+  background: Canvas;
+  color: CanvasText;
+  font: inherit;
+  padding: 7px 10px;
+}
+
+.cbd-button--primary {
+  border-color: Highlight;
+  background: Highlight;
+  color: HighlightText;
+}
+
+.cbd-button--secondary {
+  background: color-mix(in srgb, CanvasText 7%, Canvas);
+}
+
+.cbd-button:disabled,
+.cbd-search:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.cbd-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  color: color-mix(in srgb, CanvasText 78%, transparent);
+  white-space: nowrap;
+}
+
+.cbd-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 20px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 10%, transparent);
+  color: color-mix(in srgb, CanvasText 72%, transparent);
+}
+
+.cbd-error {
+  flex-basis: 100%;
+  color: #b42318;
+}
+
+.cbd-spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid color-mix(in srgb, CanvasText 18%, transparent);
+  border-top-color: Highlight;
+  border-radius: 50%;
+  animation: cbd-spin 0.8s linear infinite;
+}
+
+.cbd-body {
+  overflow: auto;
+  padding: 10px 20px 18px;
+}
+
+.cbd-folder {
+  margin: 0;
+}
+
+.cbd-folder-row,
+.cbd-file-row {
+  display: grid;
+  grid-template-columns: 28px 28px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 1px solid color-mix(in srgb, CanvasText 8%, transparent);
+}
+
+.cbd-file-row {
+  grid-template-columns: 28px minmax(0, 1fr) minmax(180px, auto);
+  padding-left: 36px;
+}
+
+.cbd-folder-children {
+  margin-left: 12px;
+}
+
+.cbd-folder-toggle {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: CanvasText;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.cbd-folder-toggle:hover {
+  background: color-mix(in srgb, Highlight 10%, Canvas);
+}
+
+.cbd-checkbox {
+  width: 16px;
+  height: 16px;
+}
+
+.cbd-folder-name,
+.cbd-file-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 650;
+}
+
+.cbd-file-main {
+  display: grid;
+  min-width: 0;
+}
+
+.cbd-file-path,
+.cbd-count {
+  overflow: hidden;
+  color: color-mix(in srgb, CanvasText 58%, transparent);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cbd-file-meta {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  color: color-mix(in srgb, CanvasText 62%, transparent);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.cbd-file-row--disabled {
+  opacity: 0.62;
+}
+
+.cbd-disabled-reason {
+  max-width: 220px;
+  overflow: hidden;
+  color: #b42318;
+  text-overflow: ellipsis;
+}
+
+.cbd-module-section h3 {
+  margin: 18px 0 8px;
+  font-size: 15px;
+}
+
+.cbd-empty {
+  display: grid;
+  min-height: 180px;
+  place-items: center;
+  color: color-mix(in srgb, CanvasText 62%, transparent);
+}
+
+.cbd-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 20px;
+  border-top: 1px solid color-mix(in srgb, CanvasText 12%, transparent);
+}
+
+.cbd-footer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.cbd-download-log {
+  min-width: 0;
+  overflow: hidden;
+  color: color-mix(in srgb, CanvasText 64%, transparent);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@keyframes cbd-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 720px) {
+  .cbd-modal-root {
+    padding: 8px;
+  }
+
+  .cbd-dialog {
+    max-height: calc(100vh - 16px);
+  }
+
+  .cbd-file-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .cbd-file-meta {
+    grid-column: 2;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+  }
+
+  .cbd-footer {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .cbd-footer-actions {
+    justify-content: stretch;
+  }
+
+  .cbd-footer-actions .cbd-button {
+    flex: 1 1 auto;
+  }
+}
