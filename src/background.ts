@@ -44,7 +44,8 @@ async function handleMessage(message: ContentToBackgroundMessage, sender: chrome
     courseId: message.payload.courseId,
     files: message.payload.files,
     preserveFolderStructure: message.payload.preserveFolderStructure,
-    concurrency: 2,
+    openFolderWhenComplete: message.payload.openFolderWhenComplete,
+    concurrency: 3,
     onFinished: (completedBatchId) => activeQueues.delete(completedBatchId)
   });
   activeQueues.set(batchId, queue);

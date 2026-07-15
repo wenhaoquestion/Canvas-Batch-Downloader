@@ -1,9 +1,11 @@
 import type { CanvasApi } from "./canvasApi";
-import { extractCanvasFileId } from "./moduleFiles";
+import { mapConcurrent } from "./concurrency";
+import { extractCanvasFileId, listModulesWithItems } from "./moduleFiles";
 import type { CanvasModule, CanvasModuleItem, CanvasPage, FileNode } from "./types";
 import { isSafeCanvasDownloadUrl } from "./url";
 
 const MAX_LINKED_PAGE_FETCHES = 40;
+const PAGE_SCAN_CONCURRENCY = 4;
 
 export async function listPageFiles(api: CanvasApi, signal?: AbortSignal): Promise<FileNode[]> {
   const pages = await api.getAllPages<CanvasPage>(
@@ -11,58 +13,48 @@ export async function listPageFiles(api: CanvasApi, signal?: AbortSignal): Promi
     { signal }
   );
 
-  const files: FileNode[] = [];
-  for (const page of pages) {
-    if (!page.url) {
-      continue;
+  const pageFiles = await mapConcurrent(
+    pages.filter((page) => Boolean(page.url)),
+    PAGE_SCAN_CONCURRENCY,
+    async (page) => {
+      const detail = await api.fetchJson<CanvasPage>(
+        `/api/v1/courses/${encodeURIComponent(api.courseId)}/pages/${encodeURIComponent(page.url)}`,
+        { signal }
+      );
+      return fileNodesFromHtml(detail.body ?? "", detail.title ?? page.title ?? page.url, api.courseId, api.origin);
     }
-
-    const detail = await api.fetchJson<CanvasPage>(
-      `/api/v1/courses/${encodeURIComponent(api.courseId)}/pages/${encodeURIComponent(page.url)}`,
-      { signal }
-    );
-    files.push(...fileNodesFromHtml(detail.body ?? "", detail.title ?? page.title ?? page.url, api.courseId, api.origin));
-  }
-
-  return dedupeByDownloadUrl(files);
-}
-
-export async function listModulePageFiles(api: CanvasApi, signal?: AbortSignal): Promise<FileNode[]> {
-  const modules = await api.getAllPages<CanvasModule>(
-    `/api/v1/courses/${encodeURIComponent(api.courseId)}/modules?include[]=items&include[]=content_details&per_page=100`,
-    { signal }
   );
 
-  const files: FileNode[] = [];
-  for (const module of modules) {
-    const moduleItems =
-      Array.isArray(module.items) && module.items.length > 0
-        ? module.items
-        : await api.getAllPages<CanvasModuleItem>(
-            `/api/v1/courses/${encodeURIComponent(api.courseId)}/modules/${encodeURIComponent(String(module.id))}/items?include[]=content_details&per_page=100`,
-            { signal }
-          );
+  return dedupeByDownloadUrl(pageFiles.flat());
+}
 
-    for (const item of moduleItems) {
+export async function listModulePageFiles(api: CanvasApi, signal?: AbortSignal, modules?: CanvasModule[]): Promise<FileNode[]> {
+  const modulesWithItems = modules ?? (await listModulesWithItems(api, signal));
+  const pageRefs: Array<{ item: CanvasModuleItem; module: CanvasModule }> = [];
+
+  for (const module of modulesWithItems) {
+    for (const item of module.items ?? []) {
       if (!isPageModuleItem(item)) {
         continue;
       }
-
-      const page = await getPageFromModuleItem(api, item, signal);
-      if (!page?.body) {
-        continue;
-      }
-
-      const pageTitle = page.title ?? item.title ?? page.url ?? `Page ${item.id}`;
-      const pageFiles = fileNodesFromHtml(page.body, pageTitle, api.courseId, api.origin).map((file) => ({
-        ...file,
-        folderPath: ["Pages", module.name ?? `Module ${module.id}`, pageTitle]
-      }));
-      files.push(...pageFiles);
+      pageRefs.push({ item, module });
     }
   }
 
-  return dedupeByDownloadUrl(files);
+  const fileGroups = await mapConcurrent(pageRefs, PAGE_SCAN_CONCURRENCY, async ({ item, module }) => {
+    const page = await getPageFromModuleItem(api, item, signal);
+    if (!page?.body) {
+      return [];
+    }
+
+    const pageTitle = page.title ?? item.title ?? page.url ?? `Page ${item.id}`;
+    return fileNodesFromHtml(page.body, pageTitle, api.courseId, api.origin).map((file) => ({
+      ...file,
+      folderPath: ["Pages", module.name ?? `Module ${module.id}`, pageTitle]
+    }));
+  });
+
+  return dedupeByDownloadUrl(fileGroups.flat());
 }
 
 export function listVisiblePageFilesFromPage(courseId: string, origin: string, root: ParentNode = document): FileNode[] {
@@ -78,9 +70,8 @@ export async function listLinkedCanvasPageFilesFromVisiblePage(
   signal?: AbortSignal
 ): Promise<FileNode[]> {
   const pageUrls = visibleCanvasPageUrls(courseId, origin, root).slice(0, MAX_LINKED_PAGE_FETCHES);
-  const files: FileNode[] = [];
 
-  for (const pageUrl of pageUrls) {
+  const fileGroups = await mapConcurrent(pageUrls, PAGE_SCAN_CONCURRENCY, async (pageUrl) => {
     try {
       const requestInit: RequestInit = {
         credentials: "include",
@@ -96,18 +87,18 @@ export async function listLinkedCanvasPageFilesFromVisiblePage(
       const response = await fetch(pageUrl, requestInit);
 
       if (!response.ok) {
-        continue;
+        return [];
       }
 
       const html = await response.text();
       const title = titleFromHtml(html) || pageTitleFromUrl(pageUrl);
-      files.push(...fileNodesFromHtml(html, title, courseId, origin));
+      return fileNodesFromHtml(html, title, courseId, origin);
     } catch {
-      continue;
+      return [];
     }
-  }
+  });
 
-  return dedupeByDownloadUrl(files);
+  return dedupeByDownloadUrl(fileGroups.flat());
 }
 
 export function fileNodesFromHtml(html: string, pageTitle: string, courseId: string, origin: string): FileNode[] {

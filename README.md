@@ -12,6 +12,10 @@ Canvas Batch Downloader is a Chrome/Edge Manifest V3 extension that lets a logge
 - Downloads selected files individually under `CanvasBatchDownloader/{courseId}/`.
 - Optionally includes file items referenced from Modules.
 - Includes file links embedded in Canvas Pages, including links discovered from visible course page links.
+- Shows accessible count, byte, percentage, current-file, and transfer-speed progress while downloading.
+- Can reveal the downloaded files in the system file manager when a batch finishes.
+- Uses a movable, resizable window that reflows for narrow or short browser viewports.
+- Displays visible links immediately and progressively adds folder, module, and page results as Canvas APIs finish.
 
 ## What It Does Not Do
 
@@ -47,7 +51,10 @@ Then open Chrome or Edge:
 4. Wait for files to load.
 5. Select files or folders.
 6. Choose whether to preserve Canvas folder structure.
-7. Click **Download selected**.
+7. Optionally enable **Open folder when finished**.
+8. Click **Download selected**.
+
+The download window can be dragged from its title bar and resized from the bottom-right handle. Its file table and progress area automatically reflow as the window becomes narrower.
 
 ## Custom Canvas Domains
 

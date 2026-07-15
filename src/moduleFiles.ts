@@ -1,27 +1,40 @@
+import { mapConcurrent } from "./concurrency";
 import { toFileNode } from "./fileModel";
 import type { CanvasApi } from "./canvasApi";
 import type { CanvasFile, CanvasModule, CanvasModuleItem, FileNode } from "./types";
 import { isSafeCanvasDownloadUrl } from "./url";
 
-export async function listModuleFiles(api: CanvasApi, signal?: AbortSignal): Promise<FileNode[]> {
+const MODULE_SCAN_CONCURRENCY = 4;
+
+export async function listModulesWithItems(api: CanvasApi, signal?: AbortSignal): Promise<CanvasModule[]> {
   const modules = await api.getAllPages<CanvasModule>(
     `/api/v1/courses/${encodeURIComponent(api.courseId)}/modules?include[]=items&include[]=content_details&per_page=100`,
     { signal }
   );
 
-  const results: FileNode[] = [];
+  return mapConcurrent(modules, MODULE_SCAN_CONCURRENCY, async (module) => {
+    if (Array.isArray(module.items) && module.items.length > 0) {
+      return module;
+    }
+
+    const items = await api.getAllPages<CanvasModuleItem>(
+      `/api/v1/courses/${encodeURIComponent(api.courseId)}/modules/${encodeURIComponent(String(module.id))}/items?include[]=content_details&per_page=100`,
+      { signal }
+    );
+    return {
+      ...module,
+      items
+    };
+  });
+}
+
+export async function listModuleFiles(api: CanvasApi, signal?: AbortSignal, modules?: CanvasModule[]): Promise<FileNode[]> {
+  const modulesWithItems = modules ?? (await listModulesWithItems(api, signal));
   const seenFileIds = new Set<string>();
+  const fileRefs: Array<{ fileId: string; item: CanvasModuleItem; module: CanvasModule }> = [];
 
-  for (const module of modules) {
-    const moduleItems =
-      Array.isArray(module.items) && module.items.length > 0
-        ? module.items
-        : await api.getAllPages<CanvasModuleItem>(
-            `/api/v1/courses/${encodeURIComponent(api.courseId)}/modules/${encodeURIComponent(String(module.id))}/items?include[]=content_details&per_page=100`,
-            { signal }
-          );
-
-    for (const item of moduleItems) {
+  for (const module of modulesWithItems) {
+    for (const item of module.items ?? []) {
       if (item.type !== "File" || item.content_id === undefined || item.content_id === null) {
         continue;
       }
@@ -31,17 +44,18 @@ export async function listModuleFiles(api: CanvasApi, signal?: AbortSignal): Pro
         continue;
       }
       seenFileIds.add(fileId);
-
-      try {
-        const file = await api.getFileById(fileId, signal);
-        results.push(moduleItemToFileNode(module, item, file));
-      } catch {
-        results.push(moduleItemToFallbackFileNode(api.origin, module, item));
-      }
+      fileRefs.push({ fileId, item, module });
     }
   }
 
-  return results;
+  return mapConcurrent(fileRefs, MODULE_SCAN_CONCURRENCY, async ({ fileId, item, module }) => {
+    try {
+      const file = await api.getFileById(fileId, signal);
+      return moduleItemToFileNode(module, item, file);
+    } catch {
+      return moduleItemToFallbackFileNode(api.origin, module, item);
+    }
+  });
 }
 
 export function moduleItemToFileNode(module: CanvasModule, item: CanvasModuleItem, file: CanvasFile): FileNode {

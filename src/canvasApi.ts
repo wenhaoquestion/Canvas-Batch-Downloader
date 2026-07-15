@@ -1,3 +1,4 @@
+import { mapConcurrent } from "./concurrency";
 import { toFileNode, sortFolderTree, createFlatFolderTree } from "./fileModel";
 import { parseLinkHeader } from "./pagination";
 import { sameOriginUrl } from "./url";
@@ -11,6 +12,7 @@ type FetchJsonOptions = {
 
 const DEFAULT_MAX_RETRIES = 5;
 const BASE_BACKOFF_MS = 450;
+const FOLDER_CRAWL_CONCURRENCY = 4;
 
 export class CanvasApi {
   readonly origin: string;
@@ -171,7 +173,7 @@ export class CanvasApi {
 
     node.files = files.map((file) => toFileNode(file, folderPath, "files"));
 
-    for (const folder of folders) {
+    const childFolders = folders.map((folder) => {
       const name = folder.name ?? folder.full_name ?? String(folder.id);
       const childPath = [...folderPath, name];
       const childNode: FolderNode = {
@@ -181,9 +183,13 @@ export class CanvasApi {
         files: [],
         folders: []
       };
-      node.folders.push(childNode);
-      await this.populateFolder(childNode, folder.id, childPath, signal);
-    }
+      return { folder, childNode, childPath };
+    });
+
+    node.folders = childFolders.map(({ childNode }) => childNode);
+    await mapConcurrent(childFolders, FOLDER_CRAWL_CONCURRENCY, ({ folder, childNode, childPath }) =>
+      this.populateFolder(childNode, folder.id, childPath, signal)
+    );
   }
 
   private async fetchPage(pathOrUrl: string, options: FetchJsonOptions): Promise<{ data: unknown; linkHeader: string | null; status: number }> {

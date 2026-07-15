@@ -115,6 +115,7 @@ export type DownloadStartMessage = {
     canvasOrigin: string;
     files: DownloadableFile[];
     preserveFolderStructure: boolean;
+    openFolderWhenComplete: boolean;
   };
 };
 
@@ -130,6 +131,7 @@ export type ContentToBackgroundMessage = DownloadStartMessage | DownloadCancelMe
 export type DownloadProgressStatus =
   | "queued"
   | "started"
+  | "progress"
   | "completed"
   | "failed"
   | "canceled";
@@ -142,6 +144,19 @@ export type DownloadProgressMessage = {
     fileName?: string;
     status: DownloadProgressStatus;
     error?: string;
+    active?: {
+      fileId: string;
+      fileName: string;
+      bytesReceived: number;
+      totalBytes: number;
+      speedBytesPerSecond: number;
+    };
+    bytes: {
+      received: number;
+      total: number;
+      speedBytesPerSecond: number;
+    };
+    folderOpened: boolean;
     counts: {
       queued: number;
       started: number;
